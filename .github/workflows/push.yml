@@ -1,0 +1,80 @@
+name: Push ACK kernel to a repo
+on:
+  workflow_dispatch:
+    inputs:
+      ACK_BRANCH:
+        description: 'Android Common Kernel branch'
+        default: 'android16-6.12-lts'
+        required: true
+      REPO_TARGET:
+        description: 'Target URL to push'
+        default: 'git@github.com:rsuntk/android_kernel_samsung_exynos850-6.12.git'
+        required: true
+      INCREMENTAL_PUSH:
+        description: 'Push commits in small batches'
+        type: boolean
+        default: false
+        required: true
+
+jobs:
+  pushing:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 1
+
+      - name: Setup SSH Keys
+        uses: webfactory/ssh-agent@v0.5.4
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: Setup environment
+        run: |
+          if [[ -z "${{ secrets.SSH_PRIVATE_KEY }}" ]]; then
+            echo "SSH Key is required in order to push this changes!"
+            exit 1
+          fi
+          sudo apt install git -y
+          git config --global user.name "rsuntk-ci-worker"
+          git config --global user.email "noreply@example.com"
+          git config --global core.preloadIndex true
+          git config --global core.fscache true
+
+      - name: Start rebase
+        run: |
+          # Clone the kernel
+          git clone https://android.googlesource.com/kernel/common.git -b ${{ inputs.ACK_BRANCH }} kernel-${{ inputs.ACK_BRANCH }}
+          # Switch to working kernel dir
+          cd kernel-${{ inputs.ACK_BRANCH }}
+          # Set Remote
+          git remote set-url origin ${{ inputs.REPO_TARGET }}
+
+          # Push the kernel source
+          if [[ "${{ inputs.INCREMENTAL_PUSH }}" = "true" ]]; then
+            BRANCH_NAME="${{ inputs.ACK_BRANCH }}"
+            REMOTE_NAME="origin"
+            STEP_SIZE=850000
+
+            step_commits=$(git log --oneline --reverse refs/heads/$BRANCH_NAME | awk "NR % $STEP_SIZE == 0" | awk '{print $1}')
+            echo "step_commits is $step_commits"
+            echo "Starting incremental push for branch '$BRANCH_NAME' to remote '$REMOTE_NAME' with step size of $STEP_SIZE commits..."
+
+            for commit in $step_commits; do
+              echo "Pushing commit $commit..."
+              git push $REMOTE_NAME +$commit:refs/heads/$BRANCH_NAME
+
+              # Check if the last push succeeded
+              if [[ $? -ne 0 ]]; then
+                echo "Error pushing commit $commit. Exiting."
+                exit 1
+              fi
+            done
+
+            echo "Performing final mirror push..."
+            git push $REMOTE_NAME --mirror
+
+            echo "Incremental push complete!"
+          else
+            git push -u origin ${{ inputs.ACK_BRANCH }}
+          fi
