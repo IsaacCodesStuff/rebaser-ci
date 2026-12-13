@@ -54,7 +54,7 @@ jobs:
           if [[ "${{ inputs.INCREMENTAL_PUSH }}" = "true" ]]; then
             BRANCH_NAME="${{ inputs.ACK_BRANCH }}"
             REMOTE_NAME="origin"
-            STEP_SIZE=400000
+            STEP_SIZE=150000
 
             step_commits=$(git log --oneline --reverse refs/heads/$BRANCH_NAME | awk "NR % $STEP_SIZE == 0" | awk '{print $1}')
             echo "step_commits is $step_commits"
