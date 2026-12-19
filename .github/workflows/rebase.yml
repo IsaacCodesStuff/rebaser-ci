@@ -4,7 +4,7 @@ on:
     inputs:
       REPO_URL:
         description: 'Kernel repository URL'
-        default: 'https://github.com/rsuntk/android_kernel_asus_sdm660-4.19.git'
+        default: 'https://github.com/IsaacCodesStuff/android_kernel_xiaomi_sunstone.git'
         required: true
       BRANCH:
         description: 'Kernel branch to Rebase'
@@ -12,11 +12,11 @@ on:
         required: true
       ACK_BRANCH:
         description: 'Android Common Kernel branch'
-        default: 'deprecated/android-4.19-stable'
+        default: 'android12-5.4-lts'
         required: true
       TARGET_URL:
         description: 'Target URL to push'
-        default: 'git@github.com:rsuntk/test_kernel.git'
+        default: 'git@github.com:IsaacCodesStuff/test_kernel.git'
         required: true
       INCREMENTAL_PUSH:
         description: 'Push commits in small batches'
@@ -44,7 +44,7 @@ jobs:
             exit 1
           fi
           sudo apt install git -y
-          git config --global user.name "rsuntk-ci-worker"
+          git config --global user.name "ics-ci-worker"
           git config --global user.email "noreply@example.com"
           git config --global core.preloadIndex true
           git config --global core.fscache true
