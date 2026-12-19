@@ -89,8 +89,8 @@ jobs:
               fi
             done
 
-            echo "Performing final mirror push..."
-            git push $REMOTE_NAME --mirror
+            echo "Performing final push..."
+            git push origin HEAD:refs/heads/$BRANCH_NAME
 
             echo "Incremental push complete!"
           else
